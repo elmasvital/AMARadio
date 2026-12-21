@@ -819,7 +819,7 @@ fun StationListItem(
                             .combinedClickable(
                                 role = Role.Button,
                                 onClick = { 
-                                    if (!isFavorite) onFavoriteClick() 
+                                    onFavoriteClick() 
                                 },
                                 onLongClick = onLongClick
                             ),
@@ -1043,7 +1043,7 @@ fun StationGridItem(
                             .combinedClickable(
                                 role = Role.Button,
                                 onClick = {
-                                    if (!isFavorite) onFavoriteClick()
+                                    onFavoriteClick()
                                 },
                                 onLongClick = onLongClick
                             ),

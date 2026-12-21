@@ -270,39 +270,93 @@ abstract class AMARadioUserDatabase : RoomDatabase() {
             }
         }
 
-        private val MIGRATION_7_8 = object : Migration(7, 8) {
+        internal val MIGRATION_7_8 = object : Migration(7, 8) {
             override fun migrate(db: SupportSQLiteDatabase) = runMigration(7, 8) {
-                db.execSQL("DROP TABLE IF EXISTS `recordings`")
+                // Preserve existing v7 recording_tracks safely outside CASCADE DELETE during parent rebuild
                 db.execSQL("""
-                    CREATE TABLE IF NOT EXISTS `recordings` (
-                        `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, 
-                        `StationUuid` TEXT NOT NULL DEFAULT '', 
-                        `Name` TEXT NOT NULL DEFAULT '', 
-                        `Url` TEXT NOT NULL DEFAULT '', 
-                        `Homepage` TEXT NOT NULL DEFAULT '', 
-                        `Favicon` TEXT NOT NULL DEFAULT '', 
-                        `Country` TEXT NOT NULL DEFAULT '', 
-                        `CountryCode` TEXT NOT NULL DEFAULT '', 
-                        `Subcountry` TEXT NOT NULL DEFAULT '', 
-                        `Tags` TEXT NOT NULL DEFAULT '', 
-                        `Language` TEXT NOT NULL DEFAULT '', 
-                        `Codec` TEXT NOT NULL DEFAULT '', 
-                        `Bitrate` INTEGER NOT NULL DEFAULT 0, 
-                        `Votes` INTEGER NOT NULL DEFAULT 0, 
-                        `clickcount` INTEGER NOT NULL DEFAULT 0, 
-                        `ClickTrend` INTEGER NOT NULL DEFAULT 0, 
-                        `Hls` INTEGER NOT NULL DEFAULT 0, 
-                        `LastChangeTime` TEXT NOT NULL DEFAULT '', 
-                        `Creation` TEXT NOT NULL DEFAULT '', 
-                        `ChangeUuid` TEXT NOT NULL DEFAULT '', 
-                        `LastCheckOkTime` TEXT NOT NULL DEFAULT '', 
-                        `fileUri` TEXT NOT NULL DEFAULT '', 
-                        `timestamp` INTEGER NOT NULL DEFAULT 0, 
-                        `durationMs` INTEGER NOT NULL DEFAULT 0, 
-                        `fileSizeBytes` INTEGER NOT NULL DEFAULT 0, 
-                        `format` TEXT NOT NULL DEFAULT 'mp3'
+                    CREATE TABLE IF NOT EXISTS `recording_tracks_backup` (
+                        `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        `recordId` INTEGER NOT NULL,
+                        `trackTitle` TEXT NOT NULL,
+                        `offsetMs` INTEGER NOT NULL,
+                        `timestamp` INTEGER NOT NULL
                     )
                 """.trimIndent())
+                db.execSQL("""
+                    INSERT INTO `recording_tracks_backup` (`id`, `recordId`, `trackTitle`, `offsetMs`, `timestamp`)
+                    SELECT `id`, `recordId`, `trackTitle`, `offsetMs`, `timestamp` FROM `recording_tracks`
+                """.trimIndent())
+                db.execSQL("DROP TABLE IF EXISTS `recording_tracks`")
+
+                db.execSQL("""
+                    CREATE TABLE IF NOT EXISTS `recordings_new` (
+                        `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        `StationUuid` TEXT NOT NULL,
+                        `Name` TEXT NOT NULL,
+                        `Url` TEXT NOT NULL,
+                        `Homepage` TEXT NOT NULL,
+                        `Favicon` TEXT NOT NULL,
+                        `Country` TEXT NOT NULL,
+                        `CountryCode` TEXT NOT NULL,
+                        `Subcountry` TEXT NOT NULL,
+                        `Tags` TEXT NOT NULL,
+                        `Language` TEXT NOT NULL,
+                        `Codec` TEXT NOT NULL,
+                        `Bitrate` INTEGER NOT NULL,
+                        `Votes` INTEGER NOT NULL,
+                        `clickcount` INTEGER NOT NULL,
+                        `ClickTrend` INTEGER NOT NULL,
+                        `Hls` INTEGER NOT NULL,
+                        `LastChangeTime` TEXT NOT NULL,
+                        `Creation` TEXT NOT NULL,
+                        `ChangeUuid` TEXT NOT NULL,
+                        `LastCheckOkTime` TEXT NOT NULL,
+                        `fileUri` TEXT NOT NULL,
+                        `timestamp` INTEGER NOT NULL,
+                        `durationMs` INTEGER NOT NULL,
+                        `fileSizeBytes` INTEGER NOT NULL,
+                        `format` TEXT NOT NULL
+                    )
+                """.trimIndent())
+
+                db.execSQL("""
+                    INSERT INTO `recordings_new` (
+                        `id`, `StationUuid`, `Name`, `Url`, `Homepage`, `Favicon`, `Country`, `CountryCode`,
+                        `Subcountry`, `Tags`, `Language`, `Codec`, `Bitrate`, `Votes`, `clickcount`, `ClickTrend`,
+                        `Hls`, `LastChangeTime`, `Creation`, `ChangeUuid`, `LastCheckOkTime`,
+                        `fileUri`, `timestamp`, `durationMs`, `fileSizeBytes`, `format`
+                    )
+                    SELECT
+                        `id`, `stationUuid`, `stationName`, '', '', '', '', '',
+                        '', '', '', '', 0, 0, 0, 0,
+                        0, '', '', '', '',
+                        `fileUri`, `timestamp`, `durationMs`, `fileSizeBytes`, COALESCE(`format`, 'mp3')
+                    FROM `recordings`
+                """.trimIndent())
+
+                db.execSQL("DROP TABLE IF EXISTS `recordings`")
+                db.execSQL("ALTER TABLE `recordings_new` RENAME TO `recordings`")
+
+                db.execSQL("""
+                    CREATE TABLE IF NOT EXISTS `recording_tracks` (
+                        `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        `recordId` INTEGER NOT NULL,
+                        `trackTitle` TEXT NOT NULL,
+                        `offsetMs` INTEGER NOT NULL,
+                        `timestamp` INTEGER NOT NULL,
+                        FOREIGN KEY(`recordId`) REFERENCES `recordings`(`id`) ON DELETE CASCADE
+                    )
+                """.trimIndent())
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_recording_tracks_recordId` ON `recording_tracks` (`recordId`)")
+
+                // Restore only non-orphaned track rows pointing to migrated recordings
+                db.execSQL("""
+                    INSERT INTO `recording_tracks` (`id`, `recordId`, `trackTitle`, `offsetMs`, `timestamp`)
+                    SELECT `id`, `recordId`, `trackTitle`, `offsetMs`, `timestamp`
+                    FROM `recording_tracks_backup`
+                    WHERE `recordId` IN (SELECT `id` FROM `recordings`)
+                """.trimIndent())
+                db.execSQL("DROP TABLE IF EXISTS `recording_tracks_backup`")
             }
         }
 
