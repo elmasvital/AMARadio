@@ -38,6 +38,7 @@
         android:name="android.permission.ACCESS_COARSE_LOCATION"
         tools:node="remove" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.BLUETOOTH" />
@@ -54,7 +55,7 @@
     <application
         android:banner="@mipmap/ic_banner"
         android:name=".AMARadioApp"
-        android:allowBackup="true"
+        android:allowBackup="false"
         android:enableOnBackInvokedCallback="true"
         android:icon="@mipmap/ic_elgato_launcher"
         android:roundIcon="@mipmap/ic_elgato_launcher_round"
@@ -74,15 +75,6 @@
         <property
             android:name="android.window.PROPERTY_SUPPORTS_MULTI_INSTANCE_SYSTEM_UI"
             android:value="true" />
-
-
-        <receiver android:name="androidx.mediarouter.media.MediaTransferReceiver"
-            android:exported="true"
-            tools:ignore="ExportedReceiver">
-            <intent-filter>
-                <action android:name="androidx.mediarouter.media.MediaTransferReceiver" />
-            </intent-filter>
-        </receiver>
 
         <activity
             android:name=".SplashActivity"

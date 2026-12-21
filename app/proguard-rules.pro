@@ -67,3 +67,10 @@
 # Prevent R8 ServiceLoader optimization non-determinism (F-Droid compliance)
 -keep class kotlinx.coroutines.CoroutineExceptionHandler
 -keep class kotlinx.coroutines.internal.MainDispatcherFactory
+
+# Strip verbose and debug logs in release builds (MASVS-CODE-2)
+-assumenosideeffects class android.util.Log {
+    public static boolean isLoggable(java.lang.String, int);
+    public static int v(...);
+    public static int d(...);
+}

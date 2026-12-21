@@ -1,6 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <network-security-config>
     <!--
+      Radio Streams frequently use HTTP without TLS.
+      However, API, database sync, and metadata endpoints MUST strictly use HTTPS.
+    -->
+    <domain-config cleartextTrafficPermitted="false">
+        <domain includeSubdomains="true">radio-browser.info</domain>
+        <domain includeSubdomains="true">ounben.com</domain>
+        <domain includeSubdomains="true">github.com</domain>
+        <domain includeSubdomains="true">githubusercontent.com</domain>
+    </domain-config>
+
+    <!--
       Global configuration to allow HTTP (Cleartext) traffic.
       Essential for Radio Streams that do not use SSL (HTTPS).
     -->

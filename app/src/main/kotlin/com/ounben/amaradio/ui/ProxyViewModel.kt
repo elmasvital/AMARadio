@@ -108,7 +108,7 @@ class ProxyViewModel(application: Application) : AndroidViewModel(application) {
                         app.getString(R.string.settings_proxy_invalid)
                     } else {
                         val client = builder.build()
-                        val request = Request.Builder().url("http://radio-browser.info").build()
+                        val request = Request.Builder().url("https://www.radio-browser.info").build()
                         try {
                             client.newCall(request).execute().use { response ->
                                 if (response.isSuccessful) {
