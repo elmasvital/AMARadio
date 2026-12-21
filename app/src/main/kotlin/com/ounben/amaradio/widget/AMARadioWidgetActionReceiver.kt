@@ -53,33 +53,45 @@ class AMARadioWidgetActionReceiver : BroadcastReceiver() {
                     }
                     val playlistId = intent.getStringExtra(EXTRA_PLAYLIST_ID)
                     val listId = intent.getStringExtra(EXTRA_LIST_ID)
-                    val serviceIntent = Intent(context, PlayerService::class.java).apply {
-                        this.action = PlayerService.ACTION_PLAY_STATION
-                        putExtra(PlayerService.EXTRA_STATION_ID, uuid)
-                        if (!playlistId.isNullOrEmpty()) {
-                            putExtra(PlayerService.EXTRA_PLAYLIST_ID, playlistId)
-                        } else if (!listId.isNullOrEmpty()) {
-                            putExtra(PlayerService.EXTRA_LIST_ID, listId)
+                    val serviceIntent = com.ounben.amaradio.service.InternalServiceAuth.attachToken(
+                        context,
+                        Intent(context, PlayerService::class.java).apply {
+                            this.action = PlayerService.ACTION_PLAY_STATION
+                            putExtra(PlayerService.EXTRA_STATION_ID, uuid)
+                            if (!playlistId.isNullOrEmpty()) {
+                                putExtra(PlayerService.EXTRA_PLAYLIST_ID, playlistId)
+                            } else if (!listId.isNullOrEmpty()) {
+                                putExtra(PlayerService.EXTRA_LIST_ID, listId)
+                            }
                         }
-                    }
+                    )
                     startPlayerServiceSafely(context, serviceIntent, "PLAY_STATION")
                 }
                 ACTION_TOGGLE_PLAY_PAUSE -> {
-                    val serviceIntent = Intent(context, PlayerService::class.java).apply {
-                        this.action = PlayerService.ACTION_TOGGLE_PLAY_PAUSE
-                    }
+                    val serviceIntent = com.ounben.amaradio.service.InternalServiceAuth.attachToken(
+                        context,
+                        Intent(context, PlayerService::class.java).apply {
+                            this.action = PlayerService.ACTION_TOGGLE_PLAY_PAUSE
+                        }
+                    )
                     startPlayerServiceSafely(context, serviceIntent, "TOGGLE")
                 }
                 ACTION_SKIP_NEXT -> {
-                    val serviceIntent = Intent(context, PlayerService::class.java).apply {
-                        this.action = PlayerService.ACTION_SKIP_TO_NEXT
-                    }
+                    val serviceIntent = com.ounben.amaradio.service.InternalServiceAuth.attachToken(
+                        context,
+                        Intent(context, PlayerService::class.java).apply {
+                            this.action = PlayerService.ACTION_SKIP_TO_NEXT
+                        }
+                    )
                     startPlayerServiceSafely(context, serviceIntent, "NEXT")
                 }
                 ACTION_SKIP_PREV -> {
-                    val serviceIntent = Intent(context, PlayerService::class.java).apply {
-                        this.action = PlayerService.ACTION_SKIP_TO_PREVIOUS
-                    }
+                    val serviceIntent = com.ounben.amaradio.service.InternalServiceAuth.attachToken(
+                        context,
+                        Intent(context, PlayerService::class.java).apply {
+                            this.action = PlayerService.ACTION_SKIP_TO_PREVIOUS
+                        }
+                    )
                     startPlayerServiceSafely(context, serviceIntent, "PREV")
                 }
                 ACTION_SWITCH_TAB -> {

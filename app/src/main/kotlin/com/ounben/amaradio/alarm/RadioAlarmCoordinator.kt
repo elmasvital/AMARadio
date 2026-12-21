@@ -300,11 +300,14 @@ class RadioAlarmManager private constructor(context: Context) {
     fun triggerAlarmPlayback(alarmId: String, stationName: String): Boolean {
         RadioAlarmWakeLock.acquireTransitionLock(appContext)
         return try {
-            val serviceIntent = Intent(appContext, PlayerService::class.java).apply {
-                action = PlayerService.ACTION_PLAY_ALARM
-                putExtra(PlayerService.EXTRA_ALARM_ID, alarmId)
-                putExtra(PlayerService.EXTRA_ALARM_STATION_NAME, stationName)
-            }
+            val serviceIntent = com.ounben.amaradio.service.InternalServiceAuth.attachToken(
+                appContext,
+                Intent(appContext, PlayerService::class.java).apply {
+                    action = PlayerService.ACTION_PLAY_ALARM
+                    putExtra(PlayerService.EXTRA_ALARM_ID, alarmId)
+                    putExtra(PlayerService.EXTRA_ALARM_STATION_NAME, stationName)
+                }
+            )
             ContextCompat.startForegroundService(appContext, serviceIntent)
             Log.i(RADIO_ALARM_TAG, "Dispatched ACTION_PLAY_ALARM to PlayerService for [$alarmId] ('$stationName')")
             true

@@ -174,9 +174,9 @@ class AMARadioFullWidget : GlanceAppWidget() {
                         provider = ImageProvider(R.drawable.ic_skip_previous_24dp),
                         contentDescription = context.getString(R.string.action_skip_to_previous),
                         modifier = GlanceModifier.size(32.dp).padding(4.dp).clickable(
-                            actionStartService(Intent(context, PlayerService::class.java).apply {
+                            actionStartService(com.ounben.amaradio.service.InternalServiceAuth.attachToken(context, Intent(context, PlayerService::class.java).apply {
                                 action = PlayerService.ACTION_SKIP_TO_PREVIOUS
-                            }, isForegroundService = true)
+                            }), isForegroundService = true)
                         ),
                         colorFilter = ColorFilter.tint(textColor)
                     )
@@ -185,9 +185,9 @@ class AMARadioFullWidget : GlanceAppWidget() {
                         provider = ImageProvider(playIcon),
                         contentDescription = "Play/Pause",
                         modifier = GlanceModifier.size(36.dp).padding(4.dp).clickable(
-                            actionStartService(Intent(context, PlayerService::class.java).apply {
+                            actionStartService(com.ounben.amaradio.service.InternalServiceAuth.attachToken(context, Intent(context, PlayerService::class.java).apply {
                                 action = PlayerService.ACTION_TOGGLE_PLAY_PAUSE
-                            }, isForegroundService = true)
+                            }), isForegroundService = true)
                         ),
                         colorFilter = ColorFilter.tint(amber)
                     )
@@ -195,9 +195,9 @@ class AMARadioFullWidget : GlanceAppWidget() {
                         provider = ImageProvider(R.drawable.ic_skip_next_24dp),
                         contentDescription = context.getString(R.string.action_skip_to_next),
                         modifier = GlanceModifier.size(32.dp).padding(4.dp).clickable(
-                            actionStartService(Intent(context, PlayerService::class.java).apply {
+                            actionStartService(com.ounben.amaradio.service.InternalServiceAuth.attachToken(context, Intent(context, PlayerService::class.java).apply {
                                 action = PlayerService.ACTION_SKIP_TO_NEXT
-                            }, isForegroundService = true)
+                            }), isForegroundService = true)
                         ),
                         colorFilter = ColorFilter.tint(textColor)
                     )

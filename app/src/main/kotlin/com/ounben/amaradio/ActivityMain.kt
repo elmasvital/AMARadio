@@ -435,10 +435,13 @@ class ActivityMain : AppCompatActivity(), SharedPreferences.OnSharedPreferenceCh
                     val uuid = intent.getStringExtra(MediaSessionCallback.EXTRA_STATION_UUID)
                     if (!uuid.isNullOrEmpty()) {
                         Log.d("MAIN", "Handling shortcut for station: $uuid")
-                        val playIntent = Intent(this, PlayerService::class.java).apply {
-                            action = PlayerService.ACTION_PLAY_STATION
-                            putExtra(PlayerService.EXTRA_STATION_ID, uuid)
-                        }
+                        val playIntent = com.ounben.amaradio.service.InternalServiceAuth.attachToken(
+                            this,
+                            Intent(this, PlayerService::class.java).apply {
+                                action = PlayerService.ACTION_PLAY_STATION
+                                putExtra(PlayerService.EXTRA_STATION_ID, uuid)
+                            }
+                        )
                         startService(playIntent)
                     }
                     intent.action = null

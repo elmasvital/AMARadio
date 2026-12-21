@@ -2,6 +2,7 @@ package com.ounben.amaradio.service
 
 import android.content.Context
 import android.content.Intent
+import android.os.Process
 import android.util.Log
 import androidx.core.net.toUri
 import androidx.media3.common.MediaItem
@@ -21,6 +22,7 @@ import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.guava.future
 
 class MediaSessionCallback(
@@ -36,6 +38,11 @@ class MediaSessionCallback(
 
     override fun onConnect(session: MediaSession, controller: MediaSession.ControllerInfo): MediaSession.ConnectionResult {
         return try {
+            if (!isAuthorizedController(session, controller)) {
+                Log.w(TAG, "Rejected untrusted MediaSession controller: ${controller.packageName} (uid=${controller.uid})")
+                return MediaSession.ConnectionResult.reject()
+            }
+
             val sessionCommands = MediaSession.ConnectionResult.DEFAULT_SESSION_COMMANDS.buildUpon()
                 .add(SessionCommand.COMMAND_CODE_LIBRARY_GET_CHILDREN)
                 .add(SessionCommand.COMMAND_CODE_LIBRARY_GET_ITEM)
@@ -60,6 +67,20 @@ class MediaSessionCallback(
             Log.e(TAG, "onConnect failed, falling back to default", t)
             super.onConnect(session, controller)
         }
+    }
+
+    internal fun isAuthorizedController(session: MediaSession, controller: MediaSession.ControllerInfo): Boolean {
+        if (controller.packageName == context.packageName) return true
+        if (controller.uid == Process.myUid() || controller.uid == Process.SYSTEM_UID) return true
+        if (session.isMediaNotificationController(controller)) return true
+        if (session.isAutomotiveController(controller)) return true
+        if (session.isAutoCompanionController(controller)) return true
+        if (controller.isTrusted) return true
+        return controller.packageName in ALLOWED_SYSTEM_MEDIA_PACKAGES
+    }
+
+    fun release() {
+        scope.cancel()
     }
 
     override fun onGetLibraryRoot(session: MediaLibrarySession, browser: MediaSession.ControllerInfo, params: LibraryParams?): ListenableFuture<LibraryResult<MediaItem>> {
@@ -271,5 +292,13 @@ class MediaSessionCallback(
         const val EXTRA_LIST_ID = "LIST_ID"
         const val ACTION_PLAY_STATION_BY_UUID = "PLAY_STATION_BY_UUID"
         const val EXTRA_STATION_UUID = "STATION_UUID"
+        internal val ALLOWED_SYSTEM_MEDIA_PACKAGES = setOf(
+            "com.android.systemui",
+            "com.android.bluetooth",
+            "com.google.android.projection.gearhead",
+            "com.google.android.googlequicksearchbox",
+            "com.google.android.carassistant",
+            "com.google.android.gms"
+        )
     }
 }

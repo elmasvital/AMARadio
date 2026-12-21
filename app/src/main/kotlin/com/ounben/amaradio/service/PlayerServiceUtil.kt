@@ -58,7 +58,12 @@ object PlayerServiceUtil {
         if (mBound) return
         try {
             val connection = getServiceConnection()
-            val anIntent = Intent(appCtx, PlayerService::class.java)
+            val anIntent = InternalServiceAuth.attachToken(
+                appCtx,
+                Intent(appCtx, PlayerService::class.java).apply {
+                    action = InternalServiceAuth.ACTION_BIND_INTERNAL
+                }
+            )
             val bound = appCtx.bindService(anIntent, connection, Context.BIND_AUTO_CREATE)
             if (bound) {
                 serviceConnection = connection

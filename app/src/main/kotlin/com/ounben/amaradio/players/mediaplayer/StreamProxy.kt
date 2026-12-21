@@ -13,23 +13,33 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import java.io.BufferedReader
 import java.io.IOException
 import java.io.InputStream
+import java.io.InputStreamReader
 import java.io.OutputStream
 import java.net.InetAddress
 import java.net.ServerSocket
 import java.net.Socket
+import java.net.SocketTimeoutException
 import java.util.Arrays
 import java.util.Locale
+import java.util.UUID
 import kotlin.time.Duration.Companion.seconds
 
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 class StreamProxy(private val httpClient: OkHttpClient, private val uri: String, private val callback: StreamProxyListener) {
     private val tag = "PROXY"
     private val readBuffer = ByteArray(256 * 16)
+    private val sessionToken = UUID.randomUUID().toString()
     @Volatile
     private var localAddress: String? = null
+    @Volatile
     private var isStopped = false
+    @Volatile
+    private var serverSocket: ServerSocket? = null
+    @Volatile
+    private var clientSocket: Socket? = null
     private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
 
     init {
@@ -112,13 +122,14 @@ class StreamProxy(private val httpClient: OkHttpClient, private val uri: String,
             if (Utils.isDebug) Log.d(tag, "creating local proxy")
             try {
                 proxyServer = withContext(Dispatchers.IO) {
-                    ServerSocket(0, 1, InetAddress.getLocalHost())
+                    ServerSocket(0, 1, InetAddress.getByName("127.0.0.1"))
                 }
+                serverSocket = proxyServer
             } catch (_: IOException) {
                 return
             }
             val port = proxyServer.localPort
-            localAddress = String.format(Locale.US, "http://localhost:%d", port)
+            localAddress = String.format(Locale.US, "http://127.0.0.1:%d/%s", port, sessionToken)
             val request = Request.Builder().url(uri)
                 .addHeader("Icy-MetaData", "1")
                 .build()
@@ -141,12 +152,23 @@ class StreamProxy(private val httpClient: OkHttpClient, private val uri: String,
                     socketProxy?.close()
                     outputStream?.close()
                     callback.onStreamCreated(localAddress!!)
-                    proxyServer.soTimeout = 2000
-                    socketProxy = withContext(Dispatchers.IO) {
-                        proxyServer.accept()
+                    proxyServer.soTimeout = 5000
+                    val accepted = withContext(Dispatchers.IO) {
+                        try {
+                            proxyServer.accept()
+                        } catch (_: SocketTimeoutException) {
+                            null
+                        }
+                    } ?: return@use
+                    socketProxy = accepted
+                    clientSocket = accepted
+                    if (accepted.inetAddress?.isLoopbackAddress != true || !isAuthorizedRequest(accepted)) {
+                        Log.w(tag, "Rejected unauthorized connection to StreamProxy")
+                        accepted.close()
+                        return@use
                     }
                     if (Utils.isDebug) Log.d(tag, "sending OK to the local media player")
-                    val out = socketProxy!!.getOutputStream()
+                    val out = accepted.getOutputStream()
                     outputStream = out
                     out.write(
                         ("HTTP/1.0 200 OK\r\n" +
@@ -172,6 +194,8 @@ class StreamProxy(private val httpClient: OkHttpClient, private val uri: String,
         } catch (e: Exception) {
             Log.e(tag, "exception occurred inside the connection loop, retry. $e")
         } finally {
+            serverSocket = null
+            clientSocket = null
             withContext(Dispatchers.IO) {
                 try {
                     proxyServer?.close()
@@ -202,13 +226,42 @@ class StreamProxy(private val httpClient: OkHttpClient, private val uri: String,
         return metadata
     }
 
+    private fun isAuthorizedRequest(socket: Socket): Boolean {
+        return try {
+            socket.soTimeout = 2000
+            val reader = BufferedReader(InputStreamReader(socket.getInputStream(), Charsets.ISO_8859_1))
+            val requestLine = reader.readLine() ?: return false
+            val expectedPath = "/$sessionToken"
+            val parts = requestLine.split(" ")
+            val pathMatches = parts.size >= 2 && parts[1] == expectedPath
+            if (pathMatches) {
+                while (true) {
+                    val headerLine = reader.readLine()
+                    if (headerLine.isNullOrEmpty()) break
+                }
+            }
+            socket.soTimeout = 0
+            pathMatches
+        } catch (_: Exception) {
+            false
+        }
+    }
+
     fun stop() {
         if (Utils.isDebug) Log.d(tag, "stopping proxy.")
         isStopped = true
+        try {
+            clientSocket?.close()
+        } catch (_: Exception) {}
+        try {
+            serverSocket?.close()
+        } catch (_: Exception) {}
+        clientSocket = null
+        serverSocket = null
         scope.cancel()
     }
 
     companion object {
-        private const val MAX_RETRIES = 100
+        private const val MAX_RETRIES = 10
     }
 }

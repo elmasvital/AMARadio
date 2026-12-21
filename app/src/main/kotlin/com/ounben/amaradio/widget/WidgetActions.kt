@@ -17,6 +17,7 @@ private const val TAG = "WidgetActions"
 
 private fun startPlayerServiceSafely(context: Context, intent: Intent, actionName: String) {
     try {
+        com.ounben.amaradio.service.InternalServiceAuth.attachToken(context, intent)
         ContextCompat.startForegroundService(context, intent)
     } catch (t: Throwable) {
         Log.e(TAG, "Failed to start PlayerService for $actionName", t)

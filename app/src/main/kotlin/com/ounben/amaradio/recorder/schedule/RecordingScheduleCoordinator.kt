@@ -658,12 +658,15 @@ class RecordingScheduleManager private constructor(context: Context) {
                 station = schedule.toDataRadioStation(),
                 plannedEndTimeMs = schedule.endTimeMs
             )
-            val serviceIntent = Intent(appContext, PlayerService::class.java).apply {
-                action = PlayerService.ACTION_PLAY_SCHEDULED_RECORDING
-                putExtra(PlayerService.EXTRA_SCHEDULE_ID, schedule.id)
-                putExtra(PlayerService.EXTRA_STATION_ID, schedule.stationUuid)
-                putExtra(PlayerService.EXTRA_ALARM_STATION_NAME, schedule.stationName)
-            }
+            val serviceIntent = com.ounben.amaradio.service.InternalServiceAuth.attachToken(
+                appContext,
+                Intent(appContext, PlayerService::class.java).apply {
+                    action = PlayerService.ACTION_PLAY_SCHEDULED_RECORDING
+                    putExtra(PlayerService.EXTRA_SCHEDULE_ID, schedule.id)
+                    putExtra(PlayerService.EXTRA_STATION_ID, schedule.stationUuid)
+                    putExtra(PlayerService.EXTRA_ALARM_STATION_NAME, schedule.stationName)
+                }
+            )
             ContextCompat.startForegroundService(appContext, serviceIntent)
             Log.i(
                 RECORDING_SCHEDULE_TAG,

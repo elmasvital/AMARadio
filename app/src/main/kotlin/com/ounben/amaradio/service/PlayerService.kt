@@ -131,6 +131,7 @@ class PlayerService : MediaLibraryService(), RadioPlayer.PlayerListener {
     private var currentForwardingPlayer: Player? = null
     private var audioManager: AudioManager? = null
     private var mediaSession: MediaLibrarySession? = null
+    private var mediaSessionCallback: MediaSessionCallback? = null
     private var powerManager: PowerManager? = null
     private var wakeLock: PowerManager.WakeLock? = null
     private var wifiLock: WifiManager.WifiLock? = null
@@ -201,36 +202,44 @@ class PlayerService : MediaLibraryService(), RadioPlayer.PlayerListener {
         AppEventManager.sendEvent(local)
     }
 
+    private fun requireInternalCaller() {
+        val callingUid = android.os.Binder.getCallingUid()
+        if (callingUid != Process.myUid()) {
+            throw SecurityException("Unauthorized IPlayerService IPC call from UID $callingUid")
+        }
+    }
+
     private val itsBinder: IPlayerService.Stub = object : IPlayerService.Stub() {
         override fun SetStation(station: DataRadioStation) {
+            requireInternalCaller()
             // One-Click Fix: Sofortige Wiedergabe inklusive Warnung bei mobilen Daten
             this@PlayerService.playAndWarnIfMetered(station)
         }
-        override fun SkipToNext() { this@PlayerService.next() }
-        override fun SkipToPrevious() { this@PlayerService.previous() }
-        override fun Play() { this@PlayerService.playCurrentStation() }
-        override fun Pause(reason: PauseReason) { this@PlayerService.pause(reason) }
-        override fun Resume() { this@PlayerService.resume() }
-        override fun Stop() { this@PlayerService.stop() }
-        override fun addTimer(secondsAdd: Int) { this@PlayerService.addTimer(secondsAdd) }
-        override fun clearTimer() { this@PlayerService.clearTimer() }
-        override fun getTimerSeconds(): Long = this@PlayerService.getTimerSeconds()
-        override fun getCurrentStationID(): String? = this@PlayerService.itsCurrentStation?.StationUuid
-        override fun getCurrentStation(): DataRadioStation? = this@PlayerService.itsCurrentStation
-        override fun getMetadataLive(): StreamLiveInfo = this@PlayerService.liveInfo.copy()
-        override fun getShoutcastInfo(): ShoutcastInfo? = this@PlayerService.streamInfo
-        override fun getIsHls(): Boolean = this@PlayerService.isHls
-        override fun isPlaying(): Boolean = this@PlayerService.radioPlayer?.isPlaying() ?: false
-        override fun getPlayerState(): PlayState = this@PlayerService.radioPlayer?.playState ?: PlayState.Idle
-        override fun getTransferredBytes(): Long = this@PlayerService.radioPlayer?.currentPlaybackTransferredBytes ?: 0
-        override fun getBufferedSeconds(): Long = this@PlayerService.radioPlayer?.bufferedSeconds ?: 0
-        override fun getLastPlayStartTime(): Long = this@PlayerService.lastPlayStartTime
-        override fun getPauseReason(): PauseReason = this@PlayerService.pauseReason
-        override fun warnAboutMeteredConnection(playerType: PlayerType) { this@PlayerService.warnAboutMeteredConnection(playerType) }
-        override fun isNotificationActive(): Boolean = this@PlayerService.notificationIsActive
-        override fun getAudioSessionId(): Int = this@PlayerService.radioPlayer?.audioSessionId ?: 0
-        override fun getLastErrorMessageId(): Int = this@PlayerService.lastErrorFromPlayer
-        override fun getLastWarningMessageId(): Int = this@PlayerService.lastWarningFromPlayer
+        override fun SkipToNext() { requireInternalCaller(); this@PlayerService.next() }
+        override fun SkipToPrevious() { requireInternalCaller(); this@PlayerService.previous() }
+        override fun Play() { requireInternalCaller(); this@PlayerService.playCurrentStation() }
+        override fun Pause(reason: PauseReason) { requireInternalCaller(); this@PlayerService.pause(reason) }
+        override fun Resume() { requireInternalCaller(); this@PlayerService.resume() }
+        override fun Stop() { requireInternalCaller(); this@PlayerService.stop() }
+        override fun addTimer(secondsAdd: Int) { requireInternalCaller(); this@PlayerService.addTimer(secondsAdd) }
+        override fun clearTimer() { requireInternalCaller(); this@PlayerService.clearTimer() }
+        override fun getTimerSeconds(): Long { requireInternalCaller(); return this@PlayerService.getTimerSeconds() }
+        override fun getCurrentStationID(): String? { requireInternalCaller(); return this@PlayerService.itsCurrentStation?.StationUuid }
+        override fun getCurrentStation(): DataRadioStation? { requireInternalCaller(); return this@PlayerService.itsCurrentStation }
+        override fun getMetadataLive(): StreamLiveInfo { requireInternalCaller(); return this@PlayerService.liveInfo.copy() }
+        override fun getShoutcastInfo(): ShoutcastInfo? { requireInternalCaller(); return this@PlayerService.streamInfo }
+        override fun getIsHls(): Boolean { requireInternalCaller(); return this@PlayerService.isHls }
+        override fun isPlaying(): Boolean { requireInternalCaller(); return this@PlayerService.radioPlayer?.isPlaying() ?: false }
+        override fun getPlayerState(): PlayState { requireInternalCaller(); return this@PlayerService.radioPlayer?.playState ?: PlayState.Idle }
+        override fun getTransferredBytes(): Long { requireInternalCaller(); return this@PlayerService.radioPlayer?.currentPlaybackTransferredBytes ?: 0 }
+        override fun getBufferedSeconds(): Long { requireInternalCaller(); return this@PlayerService.radioPlayer?.bufferedSeconds ?: 0 }
+        override fun getLastPlayStartTime(): Long { requireInternalCaller(); return this@PlayerService.lastPlayStartTime }
+        override fun getPauseReason(): PauseReason { requireInternalCaller(); return this@PlayerService.pauseReason }
+        override fun warnAboutMeteredConnection(playerType: PlayerType) { requireInternalCaller(); this@PlayerService.warnAboutMeteredConnection(playerType) }
+        override fun isNotificationActive(): Boolean { requireInternalCaller(); return this@PlayerService.notificationIsActive }
+        override fun getAudioSessionId(): Int { requireInternalCaller(); return this@PlayerService.radioPlayer?.audioSessionId ?: 0 }
+        override fun getLastErrorMessageId(): Int { requireInternalCaller(); return this@PlayerService.lastErrorFromPlayer }
+        override fun getLastWarningMessageId(): Int { requireInternalCaller(); return this@PlayerService.lastWarningFromPlayer }
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaLibrarySession? = ensureMediaSession()
@@ -363,7 +372,8 @@ class PlayerService : MediaLibraryService(), RadioPlayer.PlayerListener {
         )
         val sessionId = "AMARadioSession_${System.currentTimeMillis()}"
         return try {
-            MediaLibrarySession.Builder(this, initialPlayer, MediaSessionCallback(this, amaradioBrowser))
+            val callback = MediaSessionCallback(this, amaradioBrowser).also { mediaSessionCallback = it }
+            MediaLibrarySession.Builder(this, initialPlayer, callback)
                 .setId(sessionId)
                 .setSessionActivity(sessionActivityPendingIntent)
                 .setBitmapLoader(CoilBitmapLoader(this))
@@ -389,7 +399,11 @@ class PlayerService : MediaLibraryService(), RadioPlayer.PlayerListener {
             Log.w(tag, "onBind: Media3 returned null binder for media action=${intent?.action}; refusing AIDL fallback")
             return null
         }
-        return itsBinder
+        if (intent?.action == InternalServiceAuth.ACTION_BIND_INTERNAL && InternalServiceAuth.isValidToken(this, intent)) {
+            return itsBinder
+        }
+        Log.w(tag, "Rejecting unauthorized onBind for action=${intent?.action}")
+        return null
     }
 
     override fun onCreate() {
@@ -626,6 +640,8 @@ class PlayerService : MediaLibraryService(), RadioPlayer.PlayerListener {
         try { sharedPref?.unregisterOnSharedPreferenceChangeListener(shakePrefListener) } catch (t: Throwable) { Log.w(tag, "Failed to unregister shake pref listener", t) }
         clearTrackCoverArt()
         try { serviceScope.cancel() } catch (t: Throwable) { Log.w(tag, "Failed to cancel serviceScope", t) }
+        mediaSessionCallback?.release()
+        mediaSessionCallback = null
         try { stop() } catch (t: Throwable) { Log.w(tag, "stop() failed during onDestroy", t) }
         try {
             mediaSession?.run {
@@ -688,6 +704,20 @@ class PlayerService : MediaLibraryService(), RadioPlayer.PlayerListener {
                     ?: app.favouriteManager.first
                     ?: app.customStationManager.first
             }
+        }
+
+        val incomingAction = intent?.action
+        if (incomingAction in PROTECTED_INTERNAL_ACTIONS && !InternalServiceAuth.isValidToken(this, intent)) {
+            Log.w(tag, "Rejected unauthorized onStartCommand action=$incomingAction")
+            if (!notificationIsActive && radioPlayer?.isPlaying() != true) {
+                ensureForegroundStarted()
+                stopForeground(STOP_FOREGROUND_REMOVE)
+                NotificationManagerCompat.from(this).cancel(NOTIFY_ID)
+                notificationIsActive = false
+                stopSelfResult(startId)
+                return START_NOT_STICKY
+            }
+            return START_STICKY
         }
 
         // CRITICAL FAST-PATH: Always call ensureForegroundStarted() immediately to satisfy Android 12-16 5s FGS contract
@@ -1805,12 +1835,12 @@ class PlayerService : MediaLibraryService(), RadioPlayer.PlayerListener {
             putExtra("stationid", itsCurrentStation?.StationUuid)
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
-        val stopIntent = Intent(this, PlayerService::class.java).apply { action = ACTION_STOP }
-        val pendingIntentStop = PendingIntent.getService(this, 0, stopIntent, pendingIntentFlag)
-        val nextIntent = Intent(this, PlayerService::class.java).apply { action = ACTION_SKIP_TO_NEXT }
-        val pendingIntentNext = PendingIntent.getService(this, 0, nextIntent, pendingIntentFlag)
-        val previousIntent = Intent(this, PlayerService::class.java).apply { action = ACTION_SKIP_TO_PREVIOUS }
-        val pendingIntentPrevious = PendingIntent.getService(this, 0, previousIntent, pendingIntentFlag)
+        val stopIntent = InternalServiceAuth.attachToken(this, Intent(this, PlayerService::class.java).apply { action = ACTION_STOP })
+        val pendingIntentStop = PendingIntent.getService(this, 0, stopIntent, PendingIntent.FLAG_UPDATE_CURRENT or pendingIntentFlag)
+        val nextIntent = InternalServiceAuth.attachToken(this, Intent(this, PlayerService::class.java).apply { action = ACTION_SKIP_TO_NEXT })
+        val pendingIntentNext = PendingIntent.getService(this, 0, nextIntent, PendingIntent.FLAG_UPDATE_CURRENT or pendingIntentFlag)
+        val previousIntent = InternalServiceAuth.attachToken(this, Intent(this, PlayerService::class.java).apply { action = ACTION_SKIP_TO_PREVIOUS })
+        val pendingIntentPrevious = PendingIntent.getService(this, 0, previousIntent, PendingIntent.FLAG_UPDATE_CURRENT or pendingIntentFlag)
 
         if (((playState == PlayState.Paused) || (playState == PlayState.Idle)) && (pauseReason == PauseReason.METERED_CONNECTION)) {
             msg = resources.getString(R.string.notify_metered_connection)
@@ -1833,13 +1863,13 @@ class PlayerService : MediaLibraryService(), RadioPlayer.PlayerListener {
             .addAction(R.drawable.ic_skip_previous_24dp, getString(R.string.action_skip_to_previous), pendingIntentPrevious)
 
         if ((playState == PlayState.Playing) || (playState == PlayState.PrePlaying)) {
-            val pauseIntent = Intent(this, PlayerService::class.java).apply { action = ACTION_PAUSE }
-            val pendingIntentPause = PendingIntent.getService(this, 0, pauseIntent, pendingIntentFlag)
+            val pauseIntent = InternalServiceAuth.attachToken(this, Intent(this, PlayerService::class.java).apply { action = ACTION_PAUSE })
+            val pendingIntentPause = PendingIntent.getService(this, 0, pauseIntent, PendingIntent.FLAG_UPDATE_CURRENT or pendingIntentFlag)
             builder.addAction(R.drawable.ic_pause_24dp, getString(R.string.action_pause), pendingIntentPause)
             builder.setUsesChronometer(true).setOngoing(true)
         } else {
-            val resumeIntent = Intent(this, PlayerService::class.java).apply { action = ACTION_RESUME }
-            val pendingIntentResume = PendingIntent.getService(this, 0, resumeIntent, pendingIntentFlag)
+            val resumeIntent = InternalServiceAuth.attachToken(this, Intent(this, PlayerService::class.java).apply { action = ACTION_RESUME })
+            val pendingIntentResume = PendingIntent.getService(this, 0, resumeIntent, PendingIntent.FLAG_UPDATE_CURRENT or pendingIntentFlag)
             builder.addAction(R.drawable.ic_play_arrow_24dp, getString(R.string.action_resume), pendingIntentResume)
             builder.setUsesChronometer(false).setDeleteIntent(pendingIntentStop).setOngoing(false)
         }
@@ -2300,23 +2330,26 @@ class PlayerService : MediaLibraryService(), RadioPlayer.PlayerListener {
             null
         }
 
-        // 1. CHECK: If IconUrl is a local file, prioritize it
+        // 1. CHECK: If IconUrl is a local file strictly inside station_icons, prioritize it
         if (station.IconUrl.startsWith("file:/")) {
             try {
                 // Strip query parameters (?t=...) for File matching
                 val cleanPath = Uri.parse(station.IconUrl).path ?: ""
-                val localFile = File(cleanPath)
-                if (localFile.exists()) {
-                    val request = ImageRequest.Builder(this)
-                        .data(localFile)
-                        .size(320, 320)
-                        .allowHardware(false)
-                        .build()
-                    val result = imageLoader.execute(request)
-                    if (result is SuccessResult) {
-                        val bitmap = (result.drawable as? android.graphics.drawable.BitmapDrawable)?.bitmap
-                            ?.takeUnless { it.isRecycled }
-                        if (bitmap != null) return bitmap
+                val iconDir = iconFile?.parentFile?.canonicalFile
+                if (cleanPath.isNotEmpty() && iconDir != null) {
+                    val localFile = File(cleanPath).canonicalFile
+                    if (localFile.path.startsWith(iconDir.path + File.separator) && localFile.exists()) {
+                        val request = ImageRequest.Builder(this)
+                            .data(localFile)
+                            .size(320, 320)
+                            .allowHardware(false)
+                            .build()
+                        val result = imageLoader.execute(request)
+                        if (result is SuccessResult) {
+                            val bitmap = (result.drawable as? android.graphics.drawable.BitmapDrawable)?.bitmap
+                                ?.takeUnless { it.isRecycled }
+                            if (bitmap != null) return bitmap
+                        }
                     }
                 }
             } catch (e: CancellationException) {
@@ -3056,6 +3089,17 @@ class PlayerService : MediaLibraryService(), RadioPlayer.PlayerListener {
         const val ACTION_PLAY_STATION = "com.ounben.amaradio.play_station"
         const val ACTION_PLAY_ALARM = "com.ounben.amaradio.play_alarm"
         const val ACTION_PLAY_SCHEDULED_RECORDING = "com.ounben.amaradio.play_scheduled_recording"
+        private val PROTECTED_INTERNAL_ACTIONS = setOf(
+            ACTION_PAUSE,
+            ACTION_RESUME,
+            ACTION_SKIP_TO_NEXT,
+            ACTION_SKIP_TO_PREVIOUS,
+            ACTION_STOP,
+            ACTION_TOGGLE_PLAY_PAUSE,
+            ACTION_PLAY_STATION,
+            ACTION_PLAY_ALARM,
+            ACTION_PLAY_SCHEDULED_RECORDING
+        )
         const val EXTRA_STATION_ID = "STATION_ID"
         const val EXTRA_PLAYLIST_ID = "PLAYLIST_ID"
         const val EXTRA_LIST_ID = "LIST_ID"
