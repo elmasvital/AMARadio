@@ -1,0 +1,70 @@
+{
+  "figcraft_version": 1,
+  "format": "figcraft",
+  "project_id": "amaradio-design-system",
+  "name": "AMARadio",
+  "description": "Sistema de diseño, componentes reutilizables y pantallas móviles/tablet de AMARadio sincronizados con Jetpack Compose (Material 3, modo Oscuro AMOLED / Claro y Theme.kt v1.48).",
+  "theme_source": "../app/src/main/kotlin/com/ounben/amaradio/ui/Theme.kt",
+  "target_platforms": [
+    "Android Phone Portrait (412x915)",
+    "Android Tablet / In-Car Wide Layout (960x540)"
+  ],
+  "variable_collections": [
+    {
+      "id": "VariableCollectionId:1",
+      "name": "Theme",
+      "modes": ["Dark", "Light"],
+      "default_mode": "Dark"
+    },
+    {
+      "id": "VariableCollectionId:2",
+      "name": "Metrics",
+      "modes": ["Default"],
+      "default_mode": "Default"
+    }
+  ],
+  "pages": [
+    {
+      "id": 1,
+      "name": "🎨 01. Design System & Componentes",
+      "children": [
+        { "id": 5, "name": "00_Design_System_AMARadio", "type": "frame" },
+        { "id": 46, "name": "Comp/TopAppBar", "type": "component" },
+        { "id": 61, "name": "Comp/TabsHeader", "type": "component" },
+        { "id": 70, "name": "Comp/StationRow_Playing", "type": "component" },
+        { "id": 79, "name": "Comp/StationRow", "type": "component" },
+        { "id": 88, "name": "Comp/MiniPlayer", "type": "component" },
+        { "id": 100, "name": "Comp/BottomNavBar", "type": "component" },
+        { "id": 110, "name": "Comp/StationGridCard", "type": "component" },
+        { "id": 114, "name": "Comp/WidgetSmall", "type": "component" }
+      ]
+    },
+    {
+      "id": 2,
+      "name": "📱 02. Pantallas Móviles (412×915)",
+      "children": [
+        { "id": 122, "name": "01_Emisoras_Home", "type": "frame" },
+        { "id": 241, "name": "02_Filtros_Avanzados", "type": "frame" },
+        { "id": 348, "name": "03_Favoritos_y_Personalizadas", "type": "frame" },
+        { "id": 425, "name": "04_Historial_y_Grabaciones", "type": "frame" },
+        { "id": 498, "name": "05_Reproductor_Expandido", "type": "frame" },
+        { "id": 544, "name": "06_Ajustes_y_Backup", "type": "frame" },
+        { "id": 606, "name": "07_Home_Modo_Claro", "type": "frame", "mode": "Light" }
+      ]
+    },
+    {
+      "id": 3,
+      "name": "🖥️ 03. Tablet / Modo Coche (800×480)",
+      "children": [
+        { "id": 698, "name": "08_Tablet_Landscape_Wide", "type": "frame" }
+      ]
+    }
+  ],
+  "artifacts": {
+    "figcraft_archive": "./AMARadio.figcraft",
+    "document_json": "./document.json",
+    "tokens": "./tokens.json",
+    "prototype": "./prototype.json",
+    "preview": "./preview.html"
+  }
+}

@@ -1,0 +1,174 @@
+{
+  "document": "AMARadio.figcraft",
+  "page_id": 2,
+  "flows": [
+    {
+      "name": "Flujo Principal AMARadio",
+      "start_node_id": 122,
+      "start_screen": "01_Emisoras_Home"
+    }
+  ],
+  "screens": {
+    "122": "01_Emisoras_Home",
+    "241": "02_Filtros_Avanzados",
+    "348": "03_Favoritos_y_Personalizadas",
+    "425": "04_Historial_y_Grabaciones",
+    "498": "05_Reproductor_Expandido",
+    "544": "06_Ajustes_y_Backup",
+    "606": "07_Home_Modo_Claro"
+  },
+  "interactions": [
+    {
+      "from_screen": 122,
+      "trigger_node_id": 143,
+      "trigger_name": "LblFilter1 (Chill & Jazz)",
+      "trigger": "onClick",
+      "action": "navigate",
+      "dest_node_id": 241,
+      "transition": { "type": "dissolve", "duration_ms": 200, "easing": "easeInOut" }
+    },
+    {
+      "from_screen": 122,
+      "trigger_node_id": 202,
+      "trigger_name": "Comp/MiniPlayer",
+      "trigger": "onClick",
+      "action": "navigate",
+      "dest_node_id": 498,
+      "transition": { "type": "slideIn", "direction": "top", "duration_ms": 280, "easing": "easeOut" }
+    },
+    {
+      "from_screen": 122,
+      "trigger_node_id": 217,
+      "trigger_name": "NavFavorites",
+      "trigger": "onClick",
+      "action": "navigate",
+      "dest_node_id": 348,
+      "transition": { "type": "dissolve", "duration_ms": 200, "easing": "easeInOut" }
+    },
+    {
+      "from_screen": 122,
+      "trigger_node_id": 219,
+      "trigger_name": "NavHistory",
+      "trigger": "onClick",
+      "action": "navigate",
+      "dest_node_id": 425,
+      "transition": { "type": "dissolve", "duration_ms": 200, "easing": "easeInOut" }
+    },
+    {
+      "from_screen": 122,
+      "trigger_node_id": 221,
+      "trigger_name": "NavSettings",
+      "trigger": "onClick",
+      "action": "navigate",
+      "dest_node_id": 544,
+      "transition": { "type": "dissolve", "duration_ms": 200, "easing": "easeInOut" }
+    },
+    {
+      "from_screen": 241,
+      "trigger_node_id": 327,
+      "trigger_name": "Comp/MiniPlayer",
+      "trigger": "onClick",
+      "action": "navigate",
+      "dest_node_id": 498,
+      "transition": { "type": "slideIn", "direction": "top", "duration_ms": 280, "easing": "easeOut" }
+    },
+    {
+      "from_screen": 241,
+      "trigger_node_id": 340,
+      "trigger_name": "NavStations",
+      "trigger": "onClick",
+      "action": "navigate",
+      "dest_node_id": 122,
+      "transition": { "type": "dissolve", "duration_ms": 200, "easing": "easeInOut" }
+    },
+    {
+      "from_screen": 348,
+      "trigger_node_id": 417,
+      "trigger_name": "NavStations",
+      "trigger": "onClick",
+      "action": "navigate",
+      "dest_node_id": 122,
+      "transition": { "type": "dissolve", "duration_ms": 200, "easing": "easeInOut" }
+    },
+    {
+      "from_screen": 348,
+      "trigger_node_id": 421,
+      "trigger_name": "NavHistory",
+      "trigger": "onClick",
+      "action": "navigate",
+      "dest_node_id": 425,
+      "transition": { "type": "dissolve", "duration_ms": 200, "easing": "easeInOut" }
+    },
+    {
+      "from_screen": 348,
+      "trigger_node_id": 423,
+      "trigger_name": "NavSettings",
+      "trigger": "onClick",
+      "action": "navigate",
+      "dest_node_id": 544,
+      "transition": { "type": "dissolve", "duration_ms": 200, "easing": "easeInOut" }
+    },
+    {
+      "from_screen": 425,
+      "trigger_node_id": 490,
+      "trigger_name": "NavStations",
+      "trigger": "onClick",
+      "action": "navigate",
+      "dest_node_id": 122,
+      "transition": { "type": "dissolve", "duration_ms": 200, "easing": "easeInOut" }
+    },
+    {
+      "from_screen": 425,
+      "trigger_node_id": 492,
+      "trigger_name": "NavFavorites",
+      "trigger": "onClick",
+      "action": "navigate",
+      "dest_node_id": 348,
+      "transition": { "type": "dissolve", "duration_ms": 200, "easing": "easeInOut" }
+    },
+    {
+      "from_screen": 425,
+      "trigger_node_id": 496,
+      "trigger_name": "NavSettings",
+      "trigger": "onClick",
+      "action": "navigate",
+      "dest_node_id": 544,
+      "transition": { "type": "dissolve", "duration_ms": 200, "easing": "easeInOut" }
+    },
+    {
+      "from_screen": 498,
+      "trigger_node_id": 499,
+      "trigger_name": "SheetDragHandleRow",
+      "trigger": "onClick",
+      "action": "back",
+      "transition": { "type": "slideOut", "direction": "bottom", "duration_ms": 240, "easing": "easeIn" }
+    },
+    {
+      "from_screen": 544,
+      "trigger_node_id": 598,
+      "trigger_name": "NavStations",
+      "trigger": "onClick",
+      "action": "navigate",
+      "dest_node_id": 122,
+      "transition": { "type": "dissolve", "duration_ms": 200, "easing": "easeInOut" }
+    },
+    {
+      "from_screen": 544,
+      "trigger_node_id": 600,
+      "trigger_name": "NavFavorites",
+      "trigger": "onClick",
+      "action": "navigate",
+      "dest_node_id": 348,
+      "transition": { "type": "dissolve", "duration_ms": 200, "easing": "easeInOut" }
+    },
+    {
+      "from_screen": 544,
+      "trigger_node_id": 602,
+      "trigger_name": "NavHistory",
+      "trigger": "onClick",
+      "action": "navigate",
+      "dest_node_id": 425,
+      "transition": { "type": "dissolve", "duration_ms": 200, "easing": "easeInOut" }
+    }
+  ]
+}

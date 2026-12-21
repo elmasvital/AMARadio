@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AMARadio FigCraft — Vista Previa Interactiva</title>
+  <style>
+    :root {
+      --primary: #FF8F00;
+      --on-primary: #000000;
+      --primary-container: #331E00;
+      --bg: #000000;
+      --surface: #121212;
+      --surface-variant: #242424;
+      --on-surface: #FFFFFF;
+      --on-surface-variant: #BBBBBB;
+      --outline: #444444;
+      --error: #FF3333;
+      --playing: #4CAF50;
+      --chrome: #161616;
+    }
+    body.light {
+      --on-primary: #FFFFFF;
+      --primary-container: #FFECB3;
+      --bg: #FFFFFF;
+      --surface: #FFFFFF;
+      --surface-variant: #EBEBEB;
+      --on-surface: #000000;
+      --on-surface-variant: #444444;
+      --outline: #BDBDBD;
+      --error: #D32F2F;
+      --chrome: #EAEAEA;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: Roboto, "Segoe UI", system-ui, sans-serif; }
+    body {
+      background: #101010;
+      color: #F5F5F5;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px;
+      gap: 18px;
+    }
+    .toolbar {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      background: #1C1C1C;
+      border: 1px solid #333;
+      padding: 10px 16px;
+      border-radius: 999px;
+    }
+    .toolbar button {
+      background: #2A2A2A;
+      color: #FFF;
+      border: 1px solid #3E3E3E;
+      padding: 7px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 500;
+    }
+    .toolbar button.active {
+      background: var(--primary);
+      color: #000;
+      border-color: var(--primary);
+      font-weight: 700;
+    }
+    .device {
+      width: 412px;
+      height: 820px;
+      background: var(--bg);
+      color: var(--on-surface);
+      border: 2px solid var(--outline);
+      border-radius: 30px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+      transition: width 0.25s ease, height 0.25s ease;
+    }
+    .device.wide {
+      width: 900px;
+      height: 520px;
+      flex-direction: row;
+    }
+    .top-bar {
+      height: 56px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--outline);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 10px 0 16px;
+      flex-shrink: 0;
+    }
+    .brand { display: flex; align-items: center; gap: 8px; }
+    .brand img { width: 28px; height: 28px; border-radius: 6px; object-fit: cover; }
+    .brand span { color: var(--primary); font-weight: 700; font-size: 18px; }
+    .actions { display: flex; align-items: center; gap: 14px; color: var(--on-surface); padding-right: 4px; }
+    .rec-dot { width: 13px; height: 13px; border-radius: 50%; background: var(--error); border: 1.5px solid var(--on-surface); display: inline-block; }
+    .tabs {
+      height: 44px;
+      background: var(--surface-variant);
+      display: flex;
+      align-items: stretch;
+      padding: 0 16px;
+      gap: 24px;
+      flex-shrink: 0;
+    }
+    .tab-btn {
+      background: none; border: none; color: var(--on-surface-variant); font-size: 13px; font-weight: 500;
+      cursor: pointer; display: flex; align-items: center; border-bottom: 2px solid transparent;
+    }
+    .tab-btn.active { color: var(--on-surface); border-bottom-color: var(--primary); }
+    .content { flex: 1; overflow-y: auto; }
+    .station-row {
+      display: flex; align-items: center; gap: 12px; padding: 10px 14px; cursor: pointer;
+    }
+    .station-row:hover { background: var(--surface); }
+    .art {
+      width: 50px; height: 50px; border-radius: 8px; display: flex; align-items: center; justify-content: center;
+      font-weight: 700; font-size: 16px; flex-shrink: 0;
+    }
+    .meta { flex: 1; min-width: 0; }
+    .meta .name { font-size: 15px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .meta .name.playing { color: var(--primary); }
+    .meta .sub { font-size: 12px; color: var(--on-surface); margin-top: 2px; }
+    .meta .tags { font-size: 11px; color: var(--on-surface-variant); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .star { color: var(--primary); font-size: 20px; cursor: pointer; background: none; border: none; }
+    .star.off { color: var(--on-surface-variant); }
+    .mini-player {
+      background: var(--surface-variant);
+      border-top: 1px solid var(--outline);
+      padding: 8px 12px 10px;
+      display: flex; flex-direction: column; align-items: center; gap: 6px;
+      cursor: pointer; flex-shrink: 0;
+    }
+    .handle { width: 40px; height: 4px; border-radius: 2px; background: var(--on-surface-variant); }
+    .mp-row { width: 100%; display: flex; align-items: center; gap: 12px; }
+    .mp-meta { flex: 1; min-width: 0; }
+    .mp-play {
+      width: 48px; height: 48px; border-radius: 50%; background: var(--primary); color: #000; border: none;
+      font-weight: 900; font-size: 18px; cursor: pointer; display: flex; align-items: center; justify-content: center;
+    }
+    .bottom-nav {
+      height: 60px; background: var(--surface); border-top: 1px solid var(--outline);
+      display: flex; justify-content: space-around; align-items: center; flex-shrink: 0;
+    }
+    .nav-btn { background: none; border: none; color: var(--on-surface); cursor: pointer; font-size: 20px; padding: 8px 18px; }
+    .nav-btn.active { color: var(--primary); }
+    .expanded {
+      position: absolute; inset: 0; background: var(--surface-variant); z-index: 10;
+      display: none; flex-direction: column;
+    }
+    .expanded.open { display: flex; }
+    .card {
+      background: var(--surface); border: 1px solid var(--outline); border-radius: 12px; padding: 12px; margin: 12px;
+    }
+    .nav-rail {
+      display: none; width: 82px; background: var(--surface); border-right: 1px solid var(--outline);
+      flex-direction: column; justify-content: center; gap: 22px; align-items: center; flex-shrink: 0;
+    }
+    .device.wide .nav-rail { display: flex; }
+    .device.wide .bottom-nav, .device.wide .mini-player { display: none; }
+    .wide-main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+    .side-panel {
+      display: none; width: 310px; background: var(--surface-variant); border-left: 1px solid var(--outline);
+      flex-direction: column; padding: 18px 16px; justify-content: space-between; flex-shrink: 0;
+    }
+    .device.wide .side-panel { display: flex; }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <button id="btnDark" class="active" onclick="setMode(false)">Oscuro AMOLED (#000000)</button>
+    <button id="btnLight" onclick="setMode(true)">Modo Claro (#FFFFFF)</button>
+    <button id="btnPortrait" class="active" onclick="setWide(false)">Móvil (412×915)</button>
+    <button id="btnWide" onclick="setWide(true)">Tablet / Coche (Wide)</button>
+  </div>
+
+  <div id="device" class="device">
+    <nav class="nav-rail">
+      <button class="nav-btn active" onclick="switchNav('stations')" title="Emisoras">📻</button>
+      <button class="nav-btn" onclick="switchNav('favorites')" title="Favoritas">★</button>
+      <button class="nav-btn" onclick="switchNav('history')" title="Historial">↺</button>
+      <button class="nav-btn" onclick="switchNav('settings')" title="Ajustes">⚙</button>
+    </nav>
+
+    <div class="wide-main">
+      <header class="top-bar">
+        <div class="brand">
+          <img src="../app/src/main/res/drawable/ic_cat_face.png" alt="AMARadio" />
+          <span>AMARadio</span>
+        </div>
+        <div class="actions">
+          <span title="Record" class="rec-dot"></span>
+          <span title="Buscar">🔍</span>
+          <span title="Filtrar" style="cursor:pointer" onclick="switchSubTab('filter')">☷</span>
+          <span title="Menú">⋮</span>
+        </div>
+      </header>
+
+      <div id="subTabs" class="tabs">
+        <button class="tab-btn active" onclick="switchSubTab('local')">Local (ES)</button>
+        <button class="tab-btn" onclick="switchSubTab('filter')">Chill &amp; Jazz</button>
+        <button class="tab-btn" onclick="switchSubTab('local')">Tech &amp; Rock</button>
+      </div>
+
+      <main id="content" class="content"></main>
+
+      <section class="mini-player" onclick="toggleExpanded(true)">
+        <div class="handle"></div>
+        <div class="mp-row">
+          <div class="art" style="background:#331E00;color:#FF8F00;width:54px;height:54px;">IG</div>
+          <div class="mp-meta">
+            <div id="mpStation" style="color:var(--primary);font-weight:700;font-size:15px;">Ibiza Global Radio</div>
+            <div style="font-weight:700;font-size:12px;">Sunset Balearic Mix (Live)</div>
+            <div style="color:var(--on-surface-variant);font-size:11px;">Ibiza Global Resident DJ</div>
+            <div style="color:var(--playing);font-weight:700;font-size:11px;">24.5 kB/s</div>
+          </div>
+          <button id="mpBtn" class="mp-play" onclick="event.stopPropagation(); togglePlay()">⏸</button>
+        </div>
+      </section>
+
+      <footer class="bottom-nav">
+        <button id="nav-stations" class="nav-btn active" onclick="switchNav('stations')">📻</button>
+        <button id="nav-favorites" class="nav-btn" onclick="switchNav('favorites')">★</button>
+        <button id="nav-history" class="nav-btn" onclick="switchNav('history')">↺</button>
+        <button id="nav-settings" class="nav-btn" onclick="switchNav('settings')">⚙</button>
+      </footer>
+    </div>
+
+    <aside class="side-panel">
+      <div style="display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;">
+        <div class="art" style="width:104px;height:104px;border-radius:16px;background:#331E00;color:#FF8F00;font-size:28px;">IG</div>
+        <div id="spStation" style="color:var(--primary);font-weight:700;font-size:18px;">Ibiza Global Radio</div>
+        <div style="font-weight:700;font-size:14px;">Sunset Balearic Mix (Live)</div>
+        <div style="color:var(--on-surface-variant);font-size:12px;">Ibiza Global Resident DJ</div>
+        <div style="color:var(--playing);font-weight:700;font-size:12px;">24.5 kB/s · En directo</div>
+      </div>
+      <div style="display:flex;justify-content:space-evenly;align-items:center;padding-top:12px;border-top:1px solid var(--outline);">
+        <span>⏮</span>
+        <button class="mp-play" onclick="togglePlay()">⏸</button>
+        <span>⏭</span>
+        <span class="rec-dot"></span>
+        <span style="color:var(--primary);font-size:20px;">★</span>
+      </div>
+    </aside>
+
+    <div id="expandedPlayer" class="expanded">
+      <div class="mini-player" style="border-top:none;border-bottom:1px solid var(--outline);" onclick="toggleExpanded(false)">
+        <div class="handle"></div>
+      </div>
+      <div style="padding:18px;flex:1;overflow-y:auto;">
+        <div style="display:flex;gap:16px;align-items:center;">
+          <div class="art" style="width:92px;height:92px;border-radius:12px;background:#331E00;color:#FF8F00;font-size:26px;">IG</div>
+          <div>
+            <div style="color:var(--primary);font-weight:700;font-size:18px;">Ibiza Global Radio</div>
+            <div style="font-weight:700;font-size:14px;margin-top:3px;">Sunset Balearic Mix (Live)</div>
+            <div style="color:var(--on-surface-variant);font-size:12px;margin-top:2px;">Ibiza Global Resident DJ</div>
+            <div style="color:var(--playing);font-weight:700;font-size:12px;margin-top:4px;">24.5 kB/s · 320 kbps AAC</div>
+          </div>
+        </div>
+        <h4 style="margin:18px 0 8px;font-size:14px;">Historial de canciones</h4>
+        <div class="card" style="margin:6px 0;display:flex;justify-content:space-between;"><span>Solomun — Customer Is King</span><span style="color:var(--on-surface-variant)">19:48</span></div>
+        <div class="card" style="margin:6px 0;display:flex;justify-content:space-between;"><span>Fred again.. — Delilah</span><span style="color:var(--on-surface-variant)">19:42</span></div>
+        <div class="card" style="margin:6px 0;display:flex;justify-content:space-between;"><span>Bicep — Glue</span><span style="color:var(--on-surface-variant)">19:37</span></div>
+      </div>
+      <div style="display:flex;justify-content:space-evenly;align-items:center;padding:14px;border-top:1px solid var(--outline);">
+        <span>⏮</span>
+        <button class="mp-play" onclick="togglePlay()">⏸</button>
+        <span>⏭</span>
+        <span class="rec-dot"></span>
+        <span style="color:var(--primary);font-size:20px;">★</span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const stations = [
+      { id: "ig", code: "IG", bg: "#331E00", fg: "#FF8F00", name: "Ibiza Global Radio", sub: "ES · 320 kbps · AAC", tags: "electronic, house, chillout", fav: true },
+      { id: "r3", code: "R3", bg: "#1C3B57", fg: "#FFFFFF", name: "Radio 3 (RNE)", sub: "ES · 192 kbps · MP3", tags: "indie, alternative, cultura", fav: false },
+      { id: "cs", code: "CS", bg: "#5A1E1E", fg: "#FFFFFF", name: "Cadena SER", sub: "ES · 128 kbps · MP3", tags: "noticias, deportes, talk", fav: true },
+      { id: "rf", code: "RF", bg: "#194D33", fg: "#FFFFFF", name: "Rock FM", sub: "ES · 192 kbps · AAC", tags: "rock, classic rock, hits", fav: false },
+      { id: "lf", code: "LF", bg: "#5C3B00", fg: "#FFFFFF", name: "Loca FM Dance", sub: "ES · 320 kbps · MP3", tags: "dance, electronic, house", fav: false }
+    ];
+    let currentNav = "stations";
+    let currentSub = "local";
+    let playingName = "Ibiza Global Radio";
+    let isPlaying = true;
+
+    function setMode(light) {
+      document.body.classList.toggle("light", light);
+      document.getElementById("btnDark").classList.toggle("active", !light);
+      document.getElementById("btnLight").classList.toggle("active", light);
+    }
+    function setWide(wide) {
+      document.getElementById("device").classList.toggle("wide", wide);
+      document.getElementById("btnPortrait").classList.toggle("active", !wide);
+      document.getElementById("btnWide").classList.toggle("active", wide);
+    }
+    function toggleExpanded(open) {
+      document.getElementById("expandedPlayer").classList.toggle("open", open);
+    }
+    function togglePlay() {
+      isPlaying = !isPlaying;
+      document.querySelectorAll(".mp-play").forEach(b => b.textContent = isPlaying ? "⏸" : "▶");
+    }
+    function switchSubTab(sub) {
+      currentNav = "stations";
+      currentSub = sub;
+      render();
+    }
+    function switchNav(nav) {
+      currentNav = nav;
+      document.querySelectorAll(".bottom-nav .nav-btn").forEach(b => b.classList.remove("active"));
+      document.getElementById("nav-" + nav).classList.add("active");
+      render();
+    }
+    function render() {
+      const content = document.getElementById("content");
+      const subTabs = document.getElementById("subTabs");
+      subTabs.style.display = currentNav === "stations" ? "flex" : "none";
+      if (currentNav === "stations") {
+        const list = currentSub === "filter" ? stations.filter(s => s.tags.includes("house") || s.tags.includes("indie")) : stations;
+        content.innerHTML = (currentSub === "filter"
+          ? `<div class="card" style="background:var(--surface-variant)"><div style="color:var(--primary);font-weight:700;">Chill &amp; Jazz</div><div style="font-size:11px;color:var(--on-surface-variant);">Pulsa para configurar filtro · &gt;= 128 kbps</div></div>`
+          : "") +
+          list.map(s => `
+            <div class="station-row" onclick="playingName='${s.name}';document.getElementById('mpStation').textContent='${s.name}';document.getElementById('spStation').textContent='${s.name}';render();">
+              <div class="art" style="background:${s.bg};color:${s.fg}">${s.code}</div>
+              <div class="meta">
+                <div class="name ${s.name === playingName ? 'playing' : ''}">${s.name}</div>
+                <div class="sub">${s.sub}</div>
+                <div class="tags">${s.tags}</div>
+              </div>
+              <button class="star ${s.fav ? '' : 'off'}">${s.fav ? '★' : '☆'}</button>
+            </div>`).join("");
+      } else if (currentNav === "favorites") {
+        content.innerHTML = `<div style="padding:12px 16px;font-weight:700;color:var(--primary)">Favoritas (Arrastrables)</div>` +
+          stations.filter(s => s.fav).map(s => `
+            <div class="station-row"><div class="art" style="background:${s.bg};color:${s.fg}">${s.code}</div>
+            <div class="meta"><div class="name">${s.name}</div><div class="sub">${s.sub}</div></div><span style="color:var(--on-surface-variant)">═</span></div>`).join("");
+      } else if (currentNav === "history") {
+        content.innerHTML = `<div style="padding:12px 16px;font-weight:700;color:var(--primary)">Grabaciones recientes</div>
+          <div class="card"><b>Ibiza Global · 18:42.m4a</b><div style="font-size:12px;color:var(--on-surface-variant);margin-top:4px;">AAC / M4A · 24.6 MB</div></div>
+          <div class="card"><b>Radio 3 · 14:15.mp3</b><div style="font-size:12px;color:var(--on-surface-variant);margin-top:4px;">MP3 (ID3v2) · 12.1 MB</div></div>
+          <div class="card"><b>Swiss Jazz · 22:10.ogg</b><div style="font-size:12px;color:var(--on-surface-variant);margin-top:4px;">OGG Vorbis · 28.4 MB</div></div>`;
+      } else {
+        content.innerHTML = `<div style="padding:12px 16px;font-weight:700;font-size:17px;">Ajustes</div>
+          <div class="card"><div style="color:var(--primary);font-size:12px;font-weight:700;margin-bottom:8px;">BASE DE DATOS RADIO BROWSER</div>
+          <div style="display:flex;justify-content:space-between;font-size:13px;"><span>Última sincronización</span><b>Hoy, 19:40</b></div>
+          <div style="margin-top:10px;background:var(--primary);color:var(--on-primary);text-align:center;padding:9px;border-radius:999px;font-weight:700;font-size:13px;">Actualización completa</div></div>
+          <div class="card"><div style="color:var(--primary);font-size:12px;font-weight:700;margin-bottom:8px;">APARIENCIA Y RED</div>
+          <div style="font-size:13px;">Proxy HTTP/SOCKS5 · Copia ZIP · Acerca de v1.48</div></div>`;
+      }
+    }
+    render();
+  </script>
+</body>
+</html>
